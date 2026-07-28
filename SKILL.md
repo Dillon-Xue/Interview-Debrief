@@ -41,6 +41,8 @@ description: 面试复盘教练。当用户想做面试复盘、生成面试复�
 - ② 这 3 个词里，你**最没把握/最薄弱**的是哪个？（对应你列的词，给选项）
 - 记不清 → 选项 ① 标记为岗位模糊继续　② 我再想想（模糊则后续总分 ×0.7）
 
+> **语义匹配说明（重要）**：第1轮收齐 JD 关键词后，结合用户提供的【个人简历】，对每个 JD 关键词做**语义判断**——看简历是否体现了该能力，而不是机械检查关键词是否原样出现。例如简历写「带过 8 人团队、负责两条业务线」即体现「团队管理」；写「主导风控体系重构」即体现「风险预判」。判定结果记为 `hit`（体现）/ `partial`（部分体现）/ `miss`（未体现），并摘取简历原句作为 `evidence`。这保证任意同义/近义表述都能被正确识别，无需任何同义词枚举。
+
 **第2轮 · 表达清晰度与流畅度**
 > 第2轮 · 考察表达清晰度与流畅度。请如实还原你的自我介绍，我将评估你讲得是否清楚、是否被中断。
 - ① 自我介绍大概讲了多久？A.<1分钟　B.1-3分钟　C.>3分钟
@@ -91,7 +93,12 @@ description: 面试复盘教练。当用户想做面试复盘、生成面试复�
   "resume": "个人简历文本",
   "resume_years": 5,
   "unknown_count": 0,
-  "r1": {"keywords": ["k1","k2","k3"], "hard_requirement": "一句硬性指标", "weakest": "k2", "fuzzy": false, "keywords_conflict": false},
+  "r1": {"keywords": ["k1","k2","k3"], "hard_requirement": "一句硬性指标", "weakest": "k2", "fuzzy": false, "keywords_conflict": false,
+         "keyword_match": [
+           {"kw": "k1", "verdict": "hit", "evidence": "简历中体现该能力的原句"},
+           {"kw": "k2", "verdict": "partial", "evidence": "简历中部分体现的原句"},
+           {"kw": "k3", "verdict": "miss", "evidence": ""}
+         ]},
   "r2": {"duration": "B", "main_line": "A", "interrupted": "B", "interrupted_what": ""},
   "r3": {"answer": "...", "first_reaction": "B", "remedy": "...", "result": "...", "interviewer_expr": "B"},
   "r4": {"question_focus": "B", "question_wording": "...", "guided_topic": "A", "challenged_attitude": "B", "exposed_weakness": "A"},
@@ -102,6 +109,7 @@ description: 面试复盘教练。当用户想做面试复盘、生成面试复�
 - `unknown_count` = 第2-5轮中「不知道/记不清」出现次数。
 - `interviewer_expr`/`interviewer_watch` 选「无法观察」时填 `D`/`C`。
 - 选项值用对应字母（A/B/C/D）。
+- `r1.keyword_match`：基于简历对**每个 JD 关键词**的语义判定列表，`verdict` 取 `hit`/`partial`/`miss`（也支持中文「命中/部分/未命中」），`evidence` 为简历中体现该能力的原句（miss 可留空）。**这是匹配度的唯一权威来源**，务必结合简历语义判断，不要只看字面是否出现。
 
 ## 调用评分与报告脚本
 用 Bash 运行本 skill 目录下的脚本（先确定本 SKILL.md 所在目录，记为 `<SKILL_DIR>`）：

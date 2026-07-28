@@ -134,22 +134,45 @@ def score_logic(r2, r3, r4):
 
 
 def score_match(r1, resume):
-    """岗位匹配度：JD 关键词 ∩ 简历 覆盖率。"""
-    keywords = list(r1.get("keywords", []))
-    hr = r1.get("hard_requirement", "")
-    if hr:
-        # 硬性指标拆词（按标点/空格）
-        for tok in re.split(r"[\s,，、；;。]+", hr):
-            if len(tok) >= 2:
-                keywords.append(tok)
-    keywords = [k for k in keywords if k]
+    """岗位匹配度：语义判定覆盖率（设计层优化，非枚举）。
+
+    新契约：r1 含 `keyword_match` 列表，每项形如
+        {"kw": "团队管理", "verdict": "hit", "evidence": "带过8人团队，负责两条业务线"}
+    verdict ∈ {hit/命中, partial/部分, miss/未命中}（支持中英文）。
+    语义判定由对话中的 LLM 结合简历文本对每个 JD 关键词完成——
+    这样「带过8人团队」体现「团队管理」、「主导风控重构」体现「风险预判」
+    等任意同义/近义表述都能被正确识别，无需任何硬编码同义词表。
+
+    无 `keyword_match` 时回退到字面子串匹配（兼容旧数据 / 测试）。
+    """
+    keywords = [k for k in r1.get("keywords", []) if k]
+    # 注：hard_requirement 是「硬性指标描述」，性质不同于能力关键词，
+    # 不参与覆盖率分母，避免长句系统性拉低匹配度且无法在语义判定中命中。
     if not keywords:
-        return clamp(60), 0.0, [], []
+        return clamp(60), 0.0, [], [], []
+
+    km = r1.get("keyword_match") or []
+    if km:
+        verdict_w = {"hit": 1.0, "命中": 1.0,
+                     "partial": 0.5, "部分": 0.5,
+                     "miss": 0.0, "未命中": 0.0}
+        matched, gaps, weighted = [], [], 0.0
+        for item in km:
+            kw = item.get("kw", "")
+            w = verdict_w.get((item.get("verdict") or "miss"), 0.0)
+            weighted += w
+            (matched if w >= 1.0 else gaps).append(kw)
+        coverage = weighted / len(keywords)
+        score = 40 + coverage * 55
+        return clamp(score), coverage, matched, gaps, km
+
+    # 回退：字面子串匹配
     res_low = (resume or "").lower()
     matched = [k for k in keywords if k.lower() in res_low]
+    gaps = [k for k in keywords if k.lower() not in res_low]
     coverage = len(matched) / len(keywords)
     score = 40 + coverage * 55
-    return clamp(score), coverage, matched, keywords
+    return clamp(score), coverage, matched, gaps, []
 
 
 # ---------------- 置信度 / 四棱镜 / 级别 ----------------
@@ -302,7 +325,7 @@ def run(data):
         "clarity": score_clarity(r2, r5),
         "logic": score_logic(r2, r3, r4),
     }
-    match_score, coverage, matched, keywords = score_match(r1, resume)
+    match_score, coverage, matched, gaps, km = score_match(r1, resume)
     dims["match"] = match_score
 
     # 修正系数
@@ -329,8 +352,6 @@ def run(data):
 
     shortboard, drills, tip = build_feedback(dims, flags)
 
-    gaps = [k for k in keywords if k.lower() not in (resume or "").lower()]
-
     return {
         "level_raw": level_raw,
         "level": f"{level_raw}（{level_note}）",
@@ -343,6 +364,7 @@ def run(data):
             "coverage": round(coverage, 2),
             "matched": matched,
             "gaps": gaps,
+            "details": km,
         },
         "prism": prism,
         "flags": flags,

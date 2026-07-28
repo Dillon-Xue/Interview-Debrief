@@ -87,13 +87,28 @@ def build_match(match):
     cov = int(match.get("coverage", 0) * 100)
     matched = match.get("matched", [])
     gaps = match.get("gaps", [])
+    details = match.get("details", [])
+    label = {"hit": "命中", "命中": "命中", "partial": "部分", "部分": "部分",
+             "miss": "未命中", "未命中": "未命中"}
+    cls = {"hit": "ok", "命中": "ok", "partial": "warn", "部分": "warn",
+           "miss": "gap", "未命中": "gap"}
     parts = [f'<p>JD 关键词覆盖率：<b>{cov}%</b></p>']
-    if matched:
-        parts.append('<p>匹配点：<span class="ok">' + "、".join(matched) + "</span></p>")
-    if gaps:
-        parts.append('<p>缺口：<span class="gap">' + "、".join(gaps) + "</span></p>")
+    if details:
+        rows = []
+        for d in details:
+            v = label.get(d.get("verdict", "miss"), "未命中")
+            c = cls.get(d.get("verdict", "miss"), "gap")
+            ev = d.get("evidence", "")
+            rows.append(f'<p class="{c}">· {d.get("kw", "")}：{v}'
+                        + (f'（证据：{ev}）' if ev else '') + '</p>')
+        parts.append('<div class="match-details">' + "\n".join(rows) + '</div>')
     else:
-        parts.append('<p class="ok">覆盖良好，无明显缺口。</p>')
+        if matched:
+            parts.append('<p>匹配点：<span class="ok">' + "、".join(matched) + "</span></p>")
+        if gaps:
+            parts.append('<p>缺口：<span class="gap">' + "、".join(gaps) + "</span></p>")
+        else:
+            parts.append('<p class="ok">覆盖良好，无明显缺口。</p>')
     return "\n".join(parts)
 
 
@@ -134,15 +149,24 @@ def render_markdown(score, candidate):
     # 岗位匹配度分析
     match = score.get("match", {})
     cov = int(match.get("coverage", 0) * 100)
-    matched = match.get("matched", [])
-    gaps = match.get("gaps", [])
+    details = match.get("details", [])
+    label = {"hit": "命中", "命中": "命中", "partial": "部分", "部分": "部分",
+             "miss": "未命中", "未命中": "未命中"}
     lines.append("### 岗位匹配度分析")
     lines.append("")
     lines.append(f"JD 关键词覆盖率：**{cov}%**")
-    if matched:
-        lines.append(f"匹配点：{', '.join(matched)}")
-    if gaps:
-        lines.append(f"缺口：{', '.join(gaps)}")
+    if details:
+        for d in details:
+            v = label.get(d.get("verdict", "miss"), "未命中")
+            ev = d.get("evidence", "")
+            lines.append(f"- {d.get('kw', '')}：{v}" + (f"（证据：{ev}）" if ev else ""))
+    else:
+        matched = match.get("matched", [])
+        gaps = match.get("gaps", [])
+        if matched:
+            lines.append(f"匹配点：{', '.join(matched)}")
+        if gaps:
+            lines.append(f"缺口：{', '.join(gaps)}")
     lines.append("")
 
     # 标记
