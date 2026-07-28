@@ -77,7 +77,12 @@ description: 面试复盘教练。当用户想做面试复盘、生成面试复�
 
 **第7轮 · 生成报告**
 > 第7轮 · 生成报告。以下基于你全部回答给出复盘结论与二面追问演练，仅供参考，不做通过/不通过判定。
-完成第6轮后，按下方「结构化答案 JSON」整理全部回答，调用脚本生成报告。随后问用户保存路径。
+
+完成第6轮后，按下方「结构化答案 JSON」整理全部回答，执行两步：
+1. **先输出 Markdown 文字版报告**（调用 `report.py --format markdown`，把结果直接呈现给用户，作为对话流里的即时复盘结论）。
+2. **再问保存路径并生成 HTML**：提示用户「报告已生成。如需一份带雷达图的精美 HTML 版报告，请告诉我保存路径（如 `D:\求职\面试复盘报告.html`），或回复 ① 存到当前工作区默认位置。」拿到路径后调用 `report.py --format html --output <路径>` 写出文件，并明确告知用户「已保存至：<完整路径>，双击即可打开」。
+
+> 注意：必须先展示 Markdown、再问路径。不要在一开始就要求用户给路径。
 
 ## 结构化答案 JSON（第6轮后整理，写入临时文件如 /tmp/answers.json）
 ```json
@@ -101,11 +106,17 @@ description: 面试复盘教练。当用户想做面试复盘、生成面试复�
 ## 调用评分与报告脚本
 用 Bash 运行本 skill 目录下的脚本（先确定本 SKILL.md 所在目录，记为 `<SKILL_DIR>`）：
 ```bash
+# 第1步：评分引擎产出结构化 JSON
 python3 "<SKILL_DIR>/scripts/score.py" --input /tmp/answers.json --output /tmp/score.json
-python3 "<SKILL_DIR>/scripts/report.py" --score /tmp/score.json --output "<用户指定路径>/面试复盘报告.html" --candidate "<用户代号或姓名>"
+
+# 第2步a：输出 Markdown 文字版（直接呈现给用户）
+python3 "<SKILL_DIR>/scripts/report.py" --score /tmp/score.json --format markdown --candidate "<用户代号或姓名>"
+
+# 第2步b：用户给路径后，生成 HTML 文件
+python3 "<SKILL_DIR>/scripts/report.py" --score /tmp/score.json --format html --output "<用户指定路径>/面试复盘报告.html" --candidate "<用户代号或姓名>"
 ```
-- 用户未给路径时，使用工作区默认位置并明确告知。
-- 报告生成后，用 present_files 预览该 HTML 文件。
+- 用户回复 ①（默认位置）时，使用工作区默认位置并明确告知完整路径。
+- HTML 报告生成后，用 present_files 预览该文件。
 
 ## 边界处理
 - **中断恢复**（同会话）：检测到未完成轮次 → 「检测到您上次复盘中断于第 X 问，是否继续？若否，输入【重置】清空记录。」

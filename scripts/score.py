@@ -169,10 +169,10 @@ def infer_level(resume_years, resume):
     if yrs is None:
         return "资深", "未提供工作年限，按资深推测"
     if yrs < 3:
-        return "初级", f"基于工作年限推算（约 {yrs} 年）"
+        return "初级", f"基于工作年限推算，约 {yrs} 年"
     if yrs <= 8:
-        return "资深", f"基于工作年限推算（约 {yrs} 年）"
-    return "管理", f"基于工作年限推算（约 {yrs} 年）"
+        return "资深", f"基于工作年限推算，约 {yrs} 年"
+    return "管理", f"基于工作年限推算，约 {yrs} 年"
 
 
 def compute_confidence(unknown_count, r6, hollow):
@@ -333,7 +333,7 @@ def run(data):
 
     return {
         "level_raw": level_raw,
-        "level": f"{level_raw}({level_note})",
+        "level": f"{level_raw}（{level_note}）",
         "confidence": confidence,
         "confidence_reason": conf_reason,
         "dims": {k: {"score": dims[k], "desc": DIM_DESC[k]} for k in DIM_DESC},

@@ -105,6 +105,84 @@ def build_flags(flags):
             f'<h2>🏷️ 标记</h2><div class="flags">{spans}</div></div>')
 
 
+def render_markdown(score, candidate):
+    """渲染 Markdown 文字版报告（对话流即时呈现用）。"""
+    dims = score["dims"]
+    level = score.get("level", "")
+    conf = score.get("confidence", "")
+    lines = []
+    lines.append("# 面试复盘报告")
+    lines.append("")
+    lines.append(f"> 候选人代号：{candidate}　|　岗位级别：{level}　|　置信度：{conf}")
+    lines.append("")
+    lines.append(f"⚠️ **声明**：{DISCLAIMER}")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 📊 六维能力评估（满分 100，仅代表复盘表达质量）")
+    lines.append("")
+    lines.append("| 维度 | 分数 | 考察说明 |")
+    lines.append("| :--- | :---: | :--- |")
+    for k in DIM_ORDER:
+        v = dims[k]["score"]
+        desc = dims[k]["desc"]
+        lines.append(f"| {DIM_LABEL[k]} | **{v}** | {desc} |")
+    lines.append("")
+    lines.append("*六维雷达图见 HTML 版报告。*")
+    lines.append("")
+
+    # 岗位匹配度分析
+    match = score.get("match", {})
+    cov = int(match.get("coverage", 0) * 100)
+    matched = match.get("matched", [])
+    gaps = match.get("gaps", [])
+    lines.append("### 岗位匹配度分析")
+    lines.append("")
+    lines.append(f"JD 关键词覆盖率：**{cov}%**")
+    if matched:
+        lines.append(f"匹配点：{', '.join(matched)}")
+    if gaps:
+        lines.append(f"缺口：{', '.join(gaps)}")
+    lines.append("")
+
+    # 标记
+    flags = score.get("flags", [])
+    if flags:
+        lines.append("### 🏷️ 标记")
+        lines.append("")
+        lines.append("、".join(flags))
+        lines.append("")
+
+    lines.append("---")
+    lines.append("")
+    lines.append("## 🔍 核心短板（面试官视角）")
+    lines.append("")
+    lines.append(score.get("shortboard", ""))
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 🔪 二面追问演练（基于最薄弱维度）")
+    lines.append("")
+    for i, d in enumerate(score.get("drills", []), 1):
+        lines.append(f"{i}. {d}")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 💡 破局话术方向")
+    lines.append("")
+    lines.append(score.get("tip", ""))
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## ⚠️ 免责声明")
+    lines.append("")
+    lines.append(DISCLAIMER)
+    lines.append("")
+    lines.append(BLESSING)
+    lines.append("")
+    return "\n".join(lines)
+
+
 def render(score, candidate, out_path, template_path):
     dims = score["dims"]
     bars = build_bars(dims)
@@ -147,7 +225,8 @@ def main():
     ap = argparse.ArgumentParser()
     here = os.path.dirname(os.path.abspath(__file__))
     ap.add_argument("--score", required=True, help="score.py 输出的 JSON")
-    ap.add_argument("--output", required=True, help="输出的 .html 路径")
+    ap.add_argument("--output", help="html 模式必填；markdown 模式可选（不填则输出到 stdout）")
+    ap.add_argument("--format", choices=["html", "markdown"], default="html", help="输出格式")
     ap.add_argument("--candidate", default="用户")
     ap.add_argument("--template", default=os.path.join(here, "..", "assets", "report_template.html"))
     args = ap.parse_args()
@@ -155,8 +234,19 @@ def main():
     with open(args.score, "r", encoding="utf-8") as f:
         score = json.load(f)
 
-    out = render(score, args.candidate, args.output, args.template)
-    print(f"report written: {out}")
+    if args.format == "markdown":
+        md = render_markdown(score, args.candidate)
+        if args.output:
+            with open(args.output, "w", encoding="utf-8") as f:
+                f.write(md)
+            print(f"markdown report written: {args.output}")
+        else:
+            print(md)
+    else:
+        if not args.output:
+            ap.error("--output 在 html 模式下必填")
+        out = render(score, args.candidate, args.output, args.template)
+        print(f"report written: {out}")
 
 
 if __name__ == "__main__":
