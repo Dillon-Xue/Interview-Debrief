@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>面试复盘报告</title>
+<style>
+  :root{
+    --bg:#ffffff; --card:#f7f8fa; --ink:#1f2329; --sub:#6b7280;
+    --line:#e5e7eb; --accent:#2563eb; --warn:#dc2626; --ok:#16a34a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+  header{border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:20px}
+  h1{font-size:22px;margin:0 0 6px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--sub);font-size:13px}
+  .meta b{color:var(--ink)}
+  .grid{display:grid;grid-template-columns:1fr;gap:18px}
+  @media(min-width:600px){.grid{grid-template-columns:1fr 1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:6px}
+  .radar-wrap{display:flex;justify-content:center}
+  .bar-row{margin-bottom:14px}
+  .bar-head{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+  .bar-head .v{font-weight:700}
+  .bar-track{height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent);border-radius:6px}
+  .bar-desc{font-size:12px;color:var(--sub);margin-top:3px}
+  .shortboard{border-left:4px solid var(--warn);background:#fef2f2;padding:12px 14px;border-radius:8px;font-size:15px}
+  .drill{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+  .drill b{color:var(--accent)}
+  .tip{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:12px 14px;font-size:14px}
+  .match .ok{color:var(--ok)} .match .gap{color:var(--warn)}
+  .flags span{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;
+    padding:2px 10px;font-size:12px;margin:0 6px 6px 0}
+  .disclaimer{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--sub);background:#fafafa}
+  .bless{text-align:center;font-size:16px;color:var(--ok);margin-top:8px;font-weight:600}
+  footer{margin-top:24px;font-size:12px;color:var(--sub);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>面试复盘报告</h1>
+    <div class="meta">
+      <span>候选人：<b>{{candidate}}</b></span>
+      <span>岗位级别：<b>{{level}}</b></span>
+      <span>置信度：<b>{{confidence}}</b></span>
+      <span>生成时间：<b>{{date}}</b></span>
+    </div>
+    <div class="meta" style="margin-top:6px"><span style="color:var(--sub)">置信度说明：{{confidence_reason}}</span></div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>📊 六维能力雷达图</h2>
+      <div class="radar-wrap">{{radar_svg}}</div>
+      <p style="font-size:12px;color:var(--sub);text-align:center;margin:8px 0 0">分值仅代表「复盘表达质量」，非面试官真实评分</p>
+    </div>
+    <div class="card">
+      <h2>📈 六维评分明细</h2>
+      {{bars}}
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>🔍 核心短板（面试官视角）</h2>
+    <div class="shortboard">{{shortboard}}</div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>🔪 二面追问演练（基于薄弱点）</h2>
+    {{drills_list}}
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>💡 破局话术方向</h2>
+    <div class="tip">{{tip}}</div>
+  </div>
+
+  <div class="card match" style="margin-top:18px">
+    <h2>🎯 岗位匹配度</h2>
+    {{match_block}}
+  </div>
+
+  {{flags_block}}
+
+  <div class="card" style="margin-top:18px">
+    <h2>⚠️ 免责声明</h2>
+    <div class="disclaimer">{{disclaimer}}<br><br>{{blessing}}</div>
+  </div>
+
+  <footer>Interview-Debrief · 面试复盘教练 · 本报告由你的自述本地生成，不外传</footer>
+</div>
+</body>
+</html>
